@@ -13,6 +13,71 @@ security:
   - bearerAuth: []
   - {}
 paths:
+  /v1/workflows:
+    post:
+      summary: Create a workspace workflow or replay its original trace receipt
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [trace_id, plan_id, graph_id]
+              properties:
+                trace_id: {type: string}
+                plan_id: {type: string}
+                graph_id: {type: string}
+      responses:
+        "201": {description: Original queued run with run_id and seq}
+        "401": {description: Owner session or configured operator token required}
+        "409": {description: Trace conflicts with the original plan or graph}
+  /v1/workflows/{run_id}:
+    get:
+      summary: Read the current scoped workflow snapshot
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: run_id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: Current workflow with sequence and checkpoint}
+        "404": {description: Workflow unavailable in the authenticated workspace}
+  /v1/workflows/{run_id}/events:
+    get:
+      summary: List scoped workflow events in sequence order
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: run_id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: Object containing the events array}
+        "404": {description: Workflow unavailable in the authenticated workspace}
+  /v1/workflows/{run_id}/transition:
+    post:
+      summary: Commit a sequenced workflow event or replay its original receipt
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: run_id, in: path, required: true, schema: {type: string}}
+        - {name: X-Matrix-Event-ID, in: header, required: true, schema: {type: string, maxLength: 160}}
+        - {name: X-Matrix-Expected-Seq, in: header, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [target, event_type]
+              properties:
+                target: {type: string}
+                event_type: {type: string}
+                payload: {type: object}
+                checkpoint: {type: string}
+      responses:
+        "200": {description: Accepted run and event receipt}
+        "400": {description: Invalid body or missing sequence headers}
+        "404": {description: Workflow unavailable in the authenticated workspace}
+        "409": {description: Conflicting replay or invalid transition}
+        "503": {description: Writes fenced or store unavailable}
   /v1/health:
     get:
       summary: Liveness and identity

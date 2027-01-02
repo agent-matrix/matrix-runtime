@@ -14,6 +14,7 @@ command-line flags**.
 |--------------------------------------|-------------------------------------------|------------------------------------------|
 | `MATRIX_RUNTIME_MODE`                | `local-dev`                               | Runtime mode                             |
 | `MATRIX_RUNTIME_PORT` (or `PORT`)    | `8080`                                    | HTTP port. Falls back to `$PORT` (Cloud Run/Render/Railway/Koyeb/Heroku); auto-picks the next free port if the chosen one is busy. |
+| `MATRIX_RUNTIME_BIND`                | all interfaces                            | Address to listen on. Set `127.0.0.1` to accept loopback connections only. |
 | `MATRIX_RUNTIME_DATA_DIR`            | `/var/lib/matrix-runtime` (local: `~/.matrix/runtime/data`) | Data root              |
 | `MATRIX_RUNTIME_MAX_TTL_SECONDS`     | `600`                                     | Max job/sandbox TTL                      |
 | `MATRIX_RUNTIME_MAX_CONCURRENT_JOBS` | `1` (hf-space), `5` (customer/cloud), `2` (local) | Concurrency limit                |

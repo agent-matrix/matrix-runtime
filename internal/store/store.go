@@ -46,6 +46,7 @@ type Store struct {
 // Neon's connection pooler does not preserve — and never collide with other
 // apps that share the database (e.g. admin.matrixhub.io's own `users` table).
 var pgTables = []string{
+	"wf_writers", "wf_runs", "wf_events", "wf_conflicts", "wf_outbox",
 	"model_runtime_installations", "runtime_join_tokens", "provider_credentials",
 	"email_verifications", "password_resets", "model_profiles", "usage_events",
 	"audit_events", "workspaces", "sessions", "runtimes", "users",
