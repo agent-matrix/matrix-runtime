@@ -180,4 +180,32 @@ CREATE TABLE IF NOT EXISTS audit_events (
     created_at   TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_audit_workspace ON audit_events(workspace_id, created_at);
+
+-- A workspace is a tenant. The writer row is the serialization point for
+-- commands, idempotency checks and the rollback fence on both databases.
+CREATE TABLE IF NOT EXISTS wf_writers (
+    workspace_id TEXT PRIMARY KEY,
+    paused INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS wf_runs (
+    workspace_id TEXT NOT NULL, run_id TEXT NOT NULL, trace_id TEXT NOT NULL,
+    snapshot TEXT NOT NULL,
+    PRIMARY KEY (workspace_id, run_id), UNIQUE (workspace_id, trace_id)
+);
+CREATE TABLE IF NOT EXISTS wf_events (
+    workspace_id TEXT NOT NULL, run_id TEXT NOT NULL, event_id TEXT NOT NULL,
+    seq INTEGER NOT NULL, fingerprint TEXT NOT NULL, receipt TEXT NOT NULL,
+    PRIMARY KEY (workspace_id, event_id), UNIQUE (workspace_id, run_id, seq),
+    FOREIGN KEY (workspace_id, run_id) REFERENCES wf_runs(workspace_id, run_id)
+);
+CREATE TABLE IF NOT EXISTS wf_outbox (
+    workspace_id TEXT NOT NULL, event_id TEXT NOT NULL,
+    PRIMARY KEY (workspace_id, event_id),
+    FOREIGN KEY (workspace_id, event_id) REFERENCES wf_events(workspace_id, event_id)
+);
+CREATE TABLE IF NOT EXISTS wf_conflicts (
+    workspace_id TEXT NOT NULL, event_id TEXT NOT NULL,
+    fingerprint TEXT NOT NULL, recorded_at TEXT NOT NULL,
+    PRIMARY KEY (workspace_id, event_id, fingerprint)
+);
 `

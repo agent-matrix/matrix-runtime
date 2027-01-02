@@ -103,7 +103,7 @@ func runServe(args []string) error {
 	mgr.StartJanitor(ctx)
 
 	// Bind the configured port; if it's busy, walk forward to the next free one.
-	ln, boundPort, err := listenWithFallback(cfg.Port, 50)
+	ln, boundPort, err := listenWithFallback(os.Getenv("MATRIX_RUNTIME_BIND"), cfg.Port, 50)
 	if err != nil {
 		return err
 	}
@@ -126,11 +126,13 @@ func runServe(args []string) error {
 
 // listenWithFallback binds the first free TCP port in [start, start+maxTries),
 // returning the listener and the port it bound. A port already in use is
-// skipped; other errors (e.g. permission) are returned.
-func listenWithFallback(start, maxTries int) (net.Listener, int, error) {
+// skipped; other errors (e.g. permission) are returned. An empty host keeps
+// the default of all interfaces; MATRIX_RUNTIME_BIND=127.0.0.1 restricts the
+// listener to loopback.
+func listenWithFallback(host string, start, maxTries int) (net.Listener, int, error) {
 	var lastErr error
 	for p := start; p < start+maxTries && p <= 65535; p++ {
-		ln, err := net.Listen("tcp", ":"+strconv.Itoa(p))
+		ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(p)))
 		if err == nil {
 			return ln, p, nil
 		}
